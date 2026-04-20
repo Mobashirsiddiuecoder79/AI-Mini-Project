@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N-Queens Solver | Constraint Satisfaction AI Visualizer</title>
+    <meta name="description"
+        content="Interactive N-Queens problem solver with user-defined constraints, 3D visualization, and backtracking algorithm. An AI project demonstrating constraint satisfaction.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Animated background particles -->
+    <div class="bg-particles" id="bgParticles"></div>
+    <!-- Ambient glow orbs -->
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+    <div class="glow-orb glow-orb-3"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20 4L4 12V28L20 36L36 28V12L20 4Z" stroke="url(#logoGrad)" stroke-width="2"
+                            fill="none" />
+                        <circle cx="20" cy="20" r="6" fill="url(#logoGrad)" />
+                        <defs>
+                            <linearGradient id="logoGrad" x1="4" y1="4" x2="36" y2="36">
+                                <stop stop-color="#a78bfa" />
+                                <stop offset="1" stop-color="#6d28d9" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>N-Queens Solver</h1>
+                    <span class="subtitle">Constraint Satisfaction AI</span>
+                </div>
+            </div>
+            <div class="nav-right">
+                <nav class="nav-links">
+                    <a href="#solver" class="nav-link active">Solver</a>
+                    <a href="#constraints" class="nav-link">Constraints</a>
+                    <a href="#algorithm" class="nav-link">Algorithm</a>
+                    <a href="#about" class="nav-link">About</a>
+                </nav>
+                <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()"
+                    aria-label="Toggle dark/light mode" title="Toggle theme">
+                    <div class="theme-toggle-track">
+                        <span class="theme-icon theme-icon-sun">☀️</span>
+                        <span class="theme-icon theme-icon-moon">🌙</span>
+                        <div class="theme-toggle-thumb"></div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="solver">
+        <div class="hero-content">
+            <div class="hero-badge">Artificial Intelligence Project</div>
+            <h2 class="hero-title">
+                Solve the <span class="gradient-text">N-Queens</span> Problem
+            </h2>
+            <p class="hero-desc">
+                Watch the backtracking algorithm place N queens on an N×N chessboard
+                with custom constraints — forbidden cells, fixed queens, region locks, and more.
+            </p>
+        </div>
+    </section>
+
+    <!-- Main Solver Section -->
+    <main class="main-container">
+        <!-- Left Panel: Controls -->
+        <section class="controls-panel glass-card">
+            <h3 class="panel-title">
+                <span class="panel-icon">⚙️</span> Controls
+            </h3>
+            <div class="control-group">
+                <label for="boardSize" class="control-label">Board Size (N)</label>
+                <div class="slider-container">
+                    <input type="range" id="boardSize" min="4" max="12" value="8" class="slider">
+                    <span class="slider-value" id="boardSizeValue">8</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label for="speed" class="control-label">Animation Speed</label>
+                <div class="slider-container">
+                    <input type="range" id="speed" min="1" max="10" value="5" class="slider">
+                    <span class="slider-value" id="speedValue">5x</span>
+                </div>
+            </div>
+
+            <!-- Constraint Mode Selector -->
+            <div class="control-group">
+                <label class="control-label">Board Edit Mode</label>
+                <div class="mode-selector">
+                    <button class="mode-btn active" id="modeNone" onclick="setEditMode('none')" title="View only">
+                        <span>👁️</span> View
+                    </button>
+                    <button class="mode-btn" id="modeFixed" onclick="setEditMode('fixed')" title="Place fixed queens">
+                        <span>♛</span> Fixed
+                    </button>
+                    <button class="mode-btn" id="modeForbid" onclick="setEditMode('forbid')" title="Mark forbidden cells">
+                        <span>🚫</span> Forbid
+                    </button>
+                    <button class="mode-btn" id="modeRegion" onclick="setEditMode('region')" title="Define allowed region">
+                        <span>▣</span> Region
+                    </button>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="solveBtn" class="btn btn-primary" onclick="startSolving()">
+                    <span class="btn-icon">▶</span> Solve
+                </button>
+                <button id="stepBtn" class="btn btn-secondary" onclick="stepSolving()">
+                    <span class="btn-icon">⏭</span> Step
+                </button>
+                <button id="allSolutionsBtn" class="btn btn-accent" onclick="findAllSolutions()">
+                    <span class="btn-icon">🔍</span> Find All
+                </button>
+                <button id="resetBtn" class="btn btn-ghost" onclick="resetBoard()">
+                    <span class="btn-icon">↺</span> Reset
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-value" id="statSteps">0</span>
+                    <span class="stat-label">Steps</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="statBacktracks">0</span>
+                    <span class="stat-label">Backtracks</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="statSolutions">0</span>
+                    <span class="stat-label">Solutions</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="statTime">0ms</span>
+                    <span class="stat-label">Time</span>
+                </div>
+            </div>
+
+            <!-- Status Message -->
+            <div class="status-bar" id="statusBar">
+                <span class="status-dot"></span>
+                <span class="status-text" id="statusText">Ready to solve</span>
+            </div>
+        </section>
+
+        <!-- Center: Chessboard -->
+        <section class="board-section">
+            <div class="board-container glass-card">
+                <div class="board-header">
+                    <h3 class="panel-title">
+                        <span class="panel-icon">♛</span> Chessboard
+                    </h3>
+                    <div class="solution-nav" id="solutionNav" style="display:none;">
+                        <button class="btn-sm" id="prevSolBtn" onclick="showPrevSolution()">◀</button>
+                        <span id="solutionCounter">1 / 1</span>
+                        <button class="btn-sm" id="nextSolBtn" onclick="showNextSolution()">▶</button>
+                    </div>
+                </div>
+                <div class="chessboard-wrapper">
+                    <div class="chessboard" id="chessboard"></div>
+                </div>
+                <!-- Legend -->
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-color legend-queen"></span> Queen
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color legend-fixed"></span> Fixed
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color legend-forbidden"></span> Forbidden
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color legend-attack"></span> Attack
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color legend-trying"></span> Trying
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color legend-region"></span> Region
+                    </div>
+                </div>
+                <div class="drag-hint">🖱️ Click &amp; drag the board to rotate in 3D · Click cells in edit mode to set constraints</div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Constraints & Log -->
+        <section class="right-panel">
+            <!-- Active Constraints Panel -->
+            <div class="constraints-panel glass-card" id="constraints">
+                <h3 class="panel-title">
+                    <span class="panel-icon">🔒</span> Active Constraints
+                </h3>
+                <div class="constraints-list" id="constraintsList">
+                    <div class="constraint-empty">
+                        <span class="constraint-empty-icon">✨</span>
+                        <p>No constraints set. Use edit modes to add constraints to the board.</p>
+                    </div>
+                </div>
+                <button class="btn btn-ghost btn-full" onclick="clearAllConstraints()" id="clearConstraintsBtn" style="display:none;">
+                    <span class="btn-icon">🗑️</span> Clear All Constraints
+                </button>
+            </div>
+
+            <!-- Preset Constraints -->
+            <div class="presets-panel glass-card">
+                <h3 class="panel-title">
+                    <span class="panel-icon">📦</span> Preset Scenarios
+                </h3>
+                <div class="preset-list">
+                    <button class="preset-btn" onclick="loadPreset('corners')">
+                        <span class="preset-icon">🏰</span>
+                        <div>
+                            <strong>Corner Forbidden</strong>
+                            <small>Block all 4 corners</small>
+                        </div>
+                    </button>
+                    <button class="preset-btn" onclick="loadPreset('center-queen')">
+                        <span class="preset-icon">👑</span>
+                        <div>
+                            <strong>Center Queen</strong>
+                            <small>Fix queen at center</small>
+                        </div>
+                    </button>
+                    <button class="preset-btn" onclick="loadPreset('diagonal-block')">
+                        <span class="preset-icon">⛔</span>
+                        <div>
+                            <strong>Diagonal Block</strong>
+                            <small>Forbid main diagonal</small>
+                        </div>
+                    </button>
+                    <button class="preset-btn" onclick="loadPreset('quadrant')">
+                        <span class="preset-icon">📐</span>
+                        <div>
+                            <strong>Quadrant Lock</strong>
+                            <small>Region restrict to NW quadrant</small>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Log Panel -->
+            <div class="log-panel glass-card">
+                <h3 class="panel-title">
+                    <span class="panel-icon">📋</span> Execution Log
+                </h3>
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry log-info">
+                        <span class="log-time">00:00</span>
+                        <span class="log-msg">Solver initialized. Select board size and click Solve.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Algorithm Explanation Section -->
+    <section class="algorithm-section" id="algorithm">
+        <div class="section-header">
+            <div class="hero-badge">How It Works</div>
+            <h2 class="section-title">The <span class="gradient-text">Backtracking</span> Algorithm</h2>
+            <p class="section-desc">
+                The N-Queens problem is a classic constraint satisfaction problem in Artificial Intelligence.
+                This extended version adds user-defined constraints with forward checking and heuristic pruning.
+            </p>
+        </div>
+
+        <div class="algo-steps">
+            <div class="algo-step glass-card">
+                <div class="step-number">01</div>
+                <h4>Apply Constraints</h4>
+                <p>Pre-place fixed queens, mark forbidden cells, and define allowed regions. These structural
+                    limitations narrow the search space before solving begins.</p>
+            </div>
+            <div class="algo-step glass-card">
+                <div class="step-number">02</div>
+                <h4>Place a Queen</h4>
+                <p>Starting from the first unconstrained row, try to place a queen in each valid column. Check if the
+                    position is safe from attacks and respects all constraints.</p>
+            </div>
+            <div class="algo-step glass-card">
+                <div class="step-number">03</div>
+                <h4>Forward Checking</h4>
+                <p>After each placement, verify that remaining rows still have valid positions. If any row has zero
+                    options, prune this branch immediately — avoiding futile exploration.</p>
+            </div>
+            <div class="algo-step glass-card">
+                <div class="step-number">04</div>
+                <h4>Backtrack & Retry</h4>
+                <p>If no safe position exists in the current row, remove the last placed queen and try the next column
+                    in the previous row. This systematic approach guarantees completeness.</p>
+            </div>
+        </div>
+
+        <!-- Pseudocode -->
+        <div class="pseudocode-card glass-card">
+            <h4 class="panel-title"><span class="panel-icon">💻</span> Pseudocode</h4>
+            <pre class="code-block"><code>function <span class="code-fn">solveWithConstraints</span>(board, rows, idx, N):
+    <span class="code-comment">// Base case: all queens placed</span>
+    <span class="code-kw">if</span> idx == len(rows):
+        <span class="code-kw">if</span> <span class="code-fn">checkRequiredConstraints</span>():
+            <span class="code-kw">return</span> <span class="code-val">true</span>  <span class="code-comment">// Solution found!</span>
+    
+    row = rows[idx]
+    <span class="code-kw">for</span> col <span class="code-kw">in</span> <span class="code-fn">range</span>(0, N):
+        <span class="code-kw">if</span> <span class="code-fn">isSafe</span>(board, row, col) <span class="code-kw">and</span> <span class="code-kw">not</span> <span class="code-fn">isForbidden</span>(row, col):
+            board[row][col] = <span class="code-val">1</span>        <span class="code-comment">// Place queen</span>
+            
+            <span class="code-comment">// Forward checking: verify future rows</span>
+            <span class="code-kw">if</span> <span class="code-fn">allRemainingRowsHaveOptions</span>():
+                <span class="code-kw">if</span> <span class="code-fn">solveWithConstraints</span>(board, rows, idx + 1, N):
+                    <span class="code-kw">return</span> <span class="code-val">true</span>
+            
+            board[row][col] = <span class="code-val">0</span>        <span class="code-comment">// Backtrack</span>
+    
+    <span class="code-kw">return</span> <span class="code-val">false</span>  <span class="code-comment">// No valid position in this row</span></code></pre>
+        </div>
+
+        <!-- Complexity -->
+        <div class="complexity-grid">
+            <div class="complexity-card glass-card">
+                <h4>Time Complexity</h4>
+                <div class="complexity-value">O(N!)</div>
+                <p>In the worst case, the algorithm explores N! permutations. Forward checking and constraint pruning
+                    significantly reduce this in practice.</p>
+            </div>
+            <div class="complexity-card glass-card">
+                <h4>Space Complexity</h4>
+                <div class="complexity-value">O(N²)</div>
+                <p>The board representation uses an N×N matrix. The recursion stack depth is O(N). Constraint storage adds O(K) space.</p>
+            </div>
+            <div class="complexity-card glass-card">
+                <h4>AI Technique</h4>
+                <div class="complexity-value">CSP</div>
+                <p>Constraint Satisfaction Problem solved via backtracking with forward checking, MRV heuristic, and
+                    user-defined structural constraints.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about-section" id="about">
+        <div class="section-header">
+            <div class="hero-badge">Project Info</div>
+            <h2 class="section-title">About This <span class="gradient-text">Project</span></h2>
+        </div>
+        <div class="about-grid">
+            <div class="about-card glass-card">
+                <div class="about-icon">🧠</div>
+                <h4>Problem Statement</h4>
+                <p>Place N chess queens on an N×N chessboard so that no two queens threaten each other, while respecting
+                    additional user-defined constraints like forbidden cells and fixed placements.</p>
+            </div>
+            <div class="about-card glass-card">
+                <div class="about-icon">🎯</div>
+                <h4>Objective</h4>
+                <p>Demonstrate constraint satisfaction, search, backtracking, and heuristic reasoning in solving
+                    combinatorial problems with added structural limitations.</p>
+            </div>
+            <div class="about-card glass-card">
+                <div class="about-icon">⚡</div>
+                <h4>Tech Stack</h4>
+                <p>Built with vanilla HTML5, CSS3, and JavaScript. Features 3D isometric visualization, real-time
+                    animations, and interactive constraint editing.</p>
+            </div>
+            <div class="about-card glass-card">
+                <div class="about-icon">📚</div>
+                <h4>AI Techniques</h4>
+                <p>Backtracking search, forward checking, Minimum Remaining Values (MRV) heuristic, constraint
+                    propagation, and branch pruning.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>N-Queens Problem Solver — Artificial Intelligence Mini Project</p>
+            <p class="footer-sub">Built with ♛ using Backtracking + Constraint Satisfaction</p>
+        </div>
+    </footer>
+
+    <script src="solver.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
