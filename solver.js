@@ -43,7 +43,7 @@ class NQueensSolver {
      * Reset the board to empty state
      */
     reset() {
-        this.board = Array.from({ length: this.n }, () => Array(this.n).fill(0));
+        this.board = createEmptyBoard(this.n);
         this.steps = [];
         this.solutions = [];
         this.stepCount = 0;
@@ -70,23 +70,21 @@ class NQueensSolver {
      * Check if a cell is forbidden
      */
     isForbidden(row, col) {
-        return this.forbiddenCells.some(c => c.row === row && c.col === col);
+        return hasPosition(this.forbiddenCells, row, col);
     }
 
     /**
      * Check if a cell is a fixed queen
      */
     isFixed(row, col) {
-        return this.fixedQueens.some(c => c.row === row && c.col === col);
+        return hasPosition(this.fixedQueens, row, col);
     }
 
     /**
      * Check if a cell is within the region restriction (if any)
      */
     isInRegion(row, col) {
-        if (!this.regionRestriction) return true;
-        const r = this.regionRestriction;
-        return row >= r.r1 && row <= r.r2 && col >= r.c1 && col <= r.c2;
+        return isInRegion(row, col, this.regionRestriction);
     }
 
     /**
@@ -129,28 +127,7 @@ class NQueensSolver {
      * Used for visualization.
      */
     getAttackedCells() {
-        const attacked = new Set();
-
-        for (let qr = 0; qr < this.n; qr++) {
-            for (let qc = 0; qc < this.n; qc++) {
-                if (this.board[qr][qc] !== 1) continue;
-
-                for (let c = 0; c < this.n; c++) {
-                    if (c !== qc) attacked.add(`${qr},${c}`);
-                }
-                for (let r = 0; r < this.n; r++) {
-                    if (r !== qr) attacked.add(`${r},${qc}`);
-                }
-                for (let d = 1; d < this.n; d++) {
-                    if (qr + d < this.n && qc + d < this.n) attacked.add(`${qr + d},${qc + d}`);
-                    if (qr + d < this.n && qc - d >= 0) attacked.add(`${qr + d},${qc - d}`);
-                    if (qr - d >= 0 && qc + d < this.n) attacked.add(`${qr - d},${qc + d}`);
-                    if (qr - d >= 0 && qc - d >= 0) attacked.add(`${qr - d},${qc - d}`);
-                }
-            }
-        }
-
-        return attacked;
+        return computeAttackedCells(this.board, this.n);
     }
 
     /**
@@ -167,10 +144,8 @@ class NQueensSolver {
             const q1 = this.fixedQueens[i];
             for (let j = i + 1; j < this.fixedQueens.length; j++) {
                 const q2 = this.fixedQueens[j];
-                if (q1.row === q2.row || q1.col === q2.col ||
-                    Math.abs(q1.row - q2.row) === Math.abs(q1.col - q2.col)) {
-                    // Reset board
-                    this.board = Array.from({ length: this.n }, () => Array(this.n).fill(0));
+                if (queensConflict(q1.row, q1.col, q2.row, q2.col)) {
+                    this.board = createEmptyBoard(this.n);
                     return false;
                 }
             }
@@ -203,7 +178,7 @@ class NQueensSolver {
         this.stepCount = 0;
         this.backtrackCount = 0;
         this.pruneCount = 0;
-        this.board = Array.from({ length: this.n }, () => Array(this.n).fill(0));
+        this.board = createEmptyBoard(this.n);
         this.startTime = performance.now();
 
         // Validate and place fixed queens
@@ -231,7 +206,7 @@ class NQueensSolver {
         // Determine which rows still need queens
         const rowsToSolve = [];
         for (let r = 0; r < this.n; r++) {
-            if (!this.fixedQueens.some(fq => fq.row === r)) {
+            if (!hasRow(this.fixedQueens, r)) {
                 rowsToSolve.push(r);
             }
         }
@@ -350,7 +325,7 @@ class NQueensSolver {
      * Solve instantly without recording steps
      */
     solveInstant(findAll = false) {
-        this.board = Array.from({ length: this.n }, () => Array(this.n).fill(0));
+        this.board = createEmptyBoard(this.n);
         this.solutions = [];
         this.stepCount = 0;
         this.backtrackCount = 0;
@@ -367,7 +342,7 @@ class NQueensSolver {
 
         const rowsToSolve = [];
         for (let r = 0; r < this.n; r++) {
-            if (!this.fixedQueens.some(fq => fq.row === r)) {
+            if (!hasRow(this.fixedQueens, r)) {
                 rowsToSolve.push(r);
             }
         }
