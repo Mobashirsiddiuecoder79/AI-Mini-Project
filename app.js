@@ -194,18 +194,15 @@ function handleCellClick(row, col) {
  */
 function toggleFixedQueen(row, col) {
     // Don't allow on forbidden cells
-    if (forbiddenCells.some(c => c.row === row && c.col === col)) return;
+    if (hasPosition(forbiddenCells, row, col)) return;
 
-    const idx = fixedQueens.findIndex(q => q.row === row && q.col === col);
+    const idx = findPositionIndex(fixedQueens, row, col);
     if (idx >= 0) {
         fixedQueens.splice(idx, 1);
         addLog(`Removed fixed queen at (${row + 1}, ${col + 1})`, 'backtrack');
     } else {
         // Check if this conflicts with other fixed queens
-        const conflicts = fixedQueens.some(q =>
-            q.row === row || q.col === col ||
-            Math.abs(q.row - row) === Math.abs(q.col - col)
-        );
+        const conflicts = fixedQueens.some(q => queensConflict(q.row, q.col, row, col));
         if (conflicts) {
             addLog(`⚠ Can't place: conflicts with existing fixed queen`, 'backtrack');
             setStatus('Fixed queens must not attack each other!', 'error');
@@ -222,9 +219,9 @@ function toggleFixedQueen(row, col) {
  */
 function toggleForbiddenCell(row, col) {
     // Don't allow on fixed queen cells
-    if (fixedQueens.some(q => q.row === row && q.col === col)) return;
+    if (hasPosition(fixedQueens, row, col)) return;
 
-    const idx = forbiddenCells.findIndex(c => c.row === row && c.col === col);
+    const idx = findPositionIndex(forbiddenCells, row, col);
     if (idx >= 0) {
         forbiddenCells.splice(idx, 1);
         addLog(`Unmarked forbidden cell at (${row + 1}, ${col + 1})`, 'info');
@@ -260,38 +257,26 @@ function handleRegionClick(row, col) {
  * Refresh the board to show current constraints
  */
 function refreshBoardConstraints() {
-    for (let row = 0; row < boardSize; row++) {
-        for (let col = 0; col < boardSize; col++) {
-            const cell = document.getElementById(`cell-${row}-${col}`);
-            if (!cell) continue;
+    forEachCell(boardSize, (row, col) => {
+        const cell = document.getElementById(`cell-${row}-${col}`);
+        if (!cell) return;
 
-            // Reset to base state
-            cell.className = `cell ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
-            if (editMode !== 'none') cell.classList.add('clickable');
+        // Reset to base state
+        cell.className = getCellBaseClass(row, col);
+        if (editMode !== 'none') cell.classList.add('clickable');
 
-            // Remove old queen pieces
-            const oldQueen = cell.querySelector('.queen-3d');
-            if (oldQueen) oldQueen.remove();
+        // Remove old queen pieces
+        removeQueenFromCell(cell);
 
-            // Apply constraint visuals
-            if (fixedQueens.some(q => q.row === row && q.col === col)) {
-                cell.classList.add('fixed-queen');
-                const queen = create3DQueen();
-                cell.querySelector('.cell-top').appendChild(queen);
-            }
-
-            if (forbiddenCells.some(c => c.row === row && c.col === col)) {
-                cell.classList.add('forbidden');
-            }
-
-            if (regionRestriction) {
-                const r = regionRestriction;
-                if (row >= r.r1 && row <= r.r2 && col >= r.c1 && col <= r.c2) {
-                    cell.classList.add('in-region');
-                }
-            }
+        // Apply constraint visuals
+        if (hasPosition(fixedQueens, row, col)) {
+            cell.classList.add('fixed-queen');
+            const queen = create3DQueen();
+            cell.querySelector('.cell-top').appendChild(queen);
         }
-    }
+
+        applyConstraintClasses(cell, row, col, forbiddenCells, regionRestriction);
+    });
 }
 
 /**
@@ -391,9 +376,7 @@ function clearAllConstraints() {
  * Helper: add a forbidden cell if it doesn't already exist and isn't a fixed queen
  */
 function addForbiddenIfNew(row, col) {
-    const alreadyForbidden = forbiddenCells.some(c => c.row === row && c.col === col);
-    const isFixed = fixedQueens.some(q => q.row === row && q.col === col);
-    if (!alreadyForbidden && !isFixed) {
+    if (!hasPosition(forbiddenCells, row, col) && !hasPosition(fixedQueens, row, col)) {
         forbiddenCells.push({ row, col });
     }
 }
@@ -404,15 +387,12 @@ function addForbiddenIfNew(row, col) {
  */
 function addFixedIfValid(row, col) {
     // Already placed here
-    if (fixedQueens.some(q => q.row === row && q.col === col)) return true;
+    if (hasPosition(fixedQueens, row, col)) return true;
     // Sits on a forbidden cell — remove the forbidden entry first
-    const forbidIdx = forbiddenCells.findIndex(c => c.row === row && c.col === col);
+    const forbidIdx = findPositionIndex(forbiddenCells, row, col);
     if (forbidIdx >= 0) forbiddenCells.splice(forbidIdx, 1);
     // Conflict check
-    const conflicts = fixedQueens.some(q =>
-        q.row === row || q.col === col ||
-        Math.abs(q.row - row) === Math.abs(q.col - col)
-    );
+    const conflicts = fixedQueens.some(q => queensConflict(q.row, q.col, row, col));
     if (conflicts) return false;
     fixedQueens.push({ row, col });
     return true;
@@ -539,68 +519,30 @@ function createBoard(n) {
  */
 function renderBoard(boardState, showAttacks = true) {
     const n = boardState.length;
+    const attackedCells = showAttacks ? computeAttackedCells(boardState, n) : new Set();
 
-    let attackedCells = new Set();
-    if (showAttacks) {
-        for (let qr = 0; qr < n; qr++) {
-            for (let qc = 0; qc < n; qc++) {
-                if (boardState[qr][qc] !== 1) continue;
-                for (let c = 0; c < n; c++) {
-                    if (c !== qc) attackedCells.add(`${qr},${c}`);
-                }
-                for (let r = 0; r < n; r++) {
-                    if (r !== qr) attackedCells.add(`${r},${qc}`);
-                }
-                for (let d = 1; d < n; d++) {
-                    if (qr + d < n && qc + d < n) attackedCells.add(`${qr + d},${qc + d}`);
-                    if (qr + d < n && qc - d >= 0) attackedCells.add(`${qr + d},${qc - d}`);
-                    if (qr - d >= 0 && qc + d < n) attackedCells.add(`${qr - d},${qc + d}`);
-                    if (qr - d >= 0 && qc - d >= 0) attackedCells.add(`${qr - d},${qc - d}`);
-                }
-            }
-        }
-    }
+    forEachCell(n, (row, col) => {
+        const cell = document.getElementById(`cell-${row}-${col}`);
+        if (!cell) return;
 
-    for (let row = 0; row < n; row++) {
-        for (let col = 0; col < n; col++) {
-            const cell = document.getElementById(`cell-${row}-${col}`);
-            if (!cell) continue;
+        cell.className = getCellBaseClass(row, col);
+        removeQueenFromCell(cell);
+        applyConstraintClasses(cell, row, col, forbiddenCells, regionRestriction);
 
-            cell.className = `cell ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
-
-            // Remove old queen piece
-            const oldQueen = cell.querySelector('.queen-3d');
-            if (oldQueen) oldQueen.remove();
-
-            // Show forbidden
-            if (forbiddenCells.some(c => c.row === row && c.col === col)) {
-                cell.classList.add('forbidden');
-            }
-
-            // Show region
-            if (regionRestriction) {
-                const r = regionRestriction;
-                if (row >= r.r1 && row <= r.r2 && col >= r.c1 && col <= r.c2) {
-                    cell.classList.add('in-region');
-                }
-            }
-
-            if (boardState[row][col] === 1) {
-                // Is this a fixed queen?
-                if (fixedQueens.some(q => q.row === row && q.col === col)) {
-                    cell.classList.add('fixed-queen');
-                } else {
-                    cell.classList.add('queen');
-                }
-                const queen = create3DQueen();
-                cell.querySelector('.cell-top').appendChild(queen);
+        if (boardState[row][col] === 1) {
+            if (hasPosition(fixedQueens, row, col)) {
+                cell.classList.add('fixed-queen');
             } else {
-                if (showAttacks && attackedCells.has(`${row},${col}`)) {
-                    cell.classList.add('attack');
-                }
+                cell.classList.add('queen');
+            }
+            const queen = create3DQueen();
+            cell.querySelector('.cell-top').appendChild(queen);
+        } else {
+            if (showAttacks && attackedCells.has(`${row},${col}`)) {
+                cell.classList.add('attack');
             }
         }
-    }
+    });
 }
 
 /**
@@ -635,16 +577,13 @@ function create3DQueen() {
  * Clear all cell highlights and queens
  */
 function clearBoard() {
-    for (let row = 0; row < boardSize; row++) {
-        for (let col = 0; col < boardSize; col++) {
-            const cell = document.getElementById(`cell-${row}-${col}`);
-            if (cell) {
-                cell.className = `cell ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
-                const oldQueen = cell.querySelector('.queen-3d');
-                if (oldQueen) oldQueen.remove();
-            }
+    forEachCell(boardSize, (row, col) => {
+        const cell = document.getElementById(`cell-${row}-${col}`);
+        if (cell) {
+            cell.className = getCellBaseClass(row, col);
+            removeQueenFromCell(cell);
         }
-    }
+    });
 }
 
 // ============================================
