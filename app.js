@@ -76,6 +76,10 @@ function bindEventListeners() {
  */
 function initParticles() {
     const container = document.getElementById('bgParticles');
+    if (!container) {
+        console.warn('initParticles: #bgParticles element not found');
+        return;
+    }
     const colors = ['#a78bfa', '#7c3aed', '#ec4899', '#22d3ee', '#34d399'];
 
     for (let i = 0; i < 25; i++) {
@@ -104,20 +108,28 @@ function initSliders() {
     const speedSlider = document.getElementById('speed');
     const speedValue = document.getElementById('speedValue');
 
-    sizeSlider.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        if (isNaN(val) || val < 4 || val > 12) return;
-        boardSize = val;
-        sizeValue.textContent = boardSize;
-        resetBoard();
-    });
+    if (!sizeSlider || !sizeValue) {
+        console.warn('initSliders: board size slider elements not found');
+    } else {
+        sizeSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            if (isNaN(val) || val < 4 || val > 12) return;
+            boardSize = val;
+            sizeValue.textContent = boardSize;
+            resetBoard();
+        });
+    }
 
-    speedSlider.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        if (isNaN(val) || val < 1 || val > 10) return;
-        animationSpeed = val;
-        speedValue.textContent = animationSpeed + 'x';
-    });
+    if (!speedSlider || !speedValue) {
+        console.warn('initSliders: speed slider elements not found');
+    } else {
+        speedSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            if (isNaN(val) || val < 1 || val > 10) return;
+            animationSpeed = val;
+            speedValue.textContent = animationSpeed + 'x';
+        });
+    }
 }
 
 /**
@@ -318,7 +330,8 @@ function refreshBoardConstraints() {
             if (fixedQueens.some(q => q.row === row && q.col === col)) {
                 cell.classList.add('fixed-queen');
                 const queen = create3DQueen();
-                cell.querySelector('.cell-top').appendChild(queen);
+                const cellTop = cell.querySelector('.cell-top');
+                if (cellTop) cellTop.appendChild(queen);
             }
 
             if (forbiddenCells.some(c => c.row === row && c.col === col)) {
@@ -367,6 +380,7 @@ function createConstraintTag(typeClass, icon, text, constraintType, index) {
 function updateConstraintsUI() {
     const list = document.getElementById('constraintsList');
     const clearBtn = document.getElementById('clearConstraintsBtn');
+    if (!list) return;
     const hasConstraints = fixedQueens.length > 0 || forbiddenCells.length > 0 || regionRestriction;
 
     if (!hasConstraints) {
@@ -549,6 +563,10 @@ let dragOffsetZ = 0;
  */
 function createBoard(n) {
     const board = document.getElementById('chessboard');
+    if (!board) {
+        console.error('createBoard: #chessboard element not found');
+        return;
+    }
     board.innerHTML = '';
 
     const maxBoardSize = Math.min(440, window.innerWidth - 160);
@@ -601,6 +619,10 @@ function createBoard(n) {
  * Render queens on the 3D board from a board state array.
  */
 function renderBoard(boardState, showAttacks = true) {
+    if (!Array.isArray(boardState) || boardState.length === 0) {
+        console.error('renderBoard: invalid boardState — expected a non-empty 2D array');
+        return;
+    }
     const n = boardState.length;
 
     let attackedCells = new Set();
@@ -717,6 +739,10 @@ function clearBoard() {
 function initBoardDrag() {
     const wrapper = document.querySelector('.chessboard-wrapper');
     const board = document.getElementById('chessboard');
+    if (!wrapper || !board) {
+        console.warn('initBoardDrag: board wrapper or chessboard element not found');
+        return;
+    }
     let isDragging = false;
     let startX = 0;
     let startY = 0;
@@ -799,6 +825,7 @@ function initBoardDrag() {
 
 function addLog(message, type = 'info') {
     const container = document.getElementById('logContainer');
+    if (!container) return;
     const elapsed = ((Date.now() - logStartTime) / 1000).toFixed(1);
 
     const entry = document.createElement('div');
@@ -824,6 +851,7 @@ function addLog(message, type = 'info') {
 
 function clearLog() {
     const container = document.getElementById('logContainer');
+    if (!container) return;
     container.innerHTML = '';
     logStartTime = Date.now();
 }
@@ -835,19 +863,25 @@ function clearLog() {
 function setStatus(message, state = 'ready') {
     const bar = document.getElementById('statusBar');
     const text = document.getElementById('statusText');
-    bar.className = `status-bar ${state}`;
-    text.textContent = message;
+    if (bar) bar.className = `status-bar ${state}`;
+    if (text) text.textContent = message;
 }
 
 function updateStats() {
     if (!solver) return;
-    document.getElementById('statSteps').textContent = solver.stepCount.toLocaleString();
-    document.getElementById('statBacktracks').textContent = solver.backtrackCount.toLocaleString();
-    document.getElementById('statSolutions').textContent = solver.solutions.length.toLocaleString();
-    document.getElementById('statTime').textContent =
-        solver.elapsedTime < 1 ? '<1ms' :
-            solver.elapsedTime < 1000 ? Math.round(solver.elapsedTime) + 'ms' :
-                (solver.elapsedTime / 1000).toFixed(2) + 's';
+    const elSteps = document.getElementById('statSteps');
+    const elBt = document.getElementById('statBacktracks');
+    const elSol = document.getElementById('statSolutions');
+    const elTime = document.getElementById('statTime');
+    if (elSteps) elSteps.textContent = solver.stepCount.toLocaleString();
+    if (elBt) elBt.textContent = solver.backtrackCount.toLocaleString();
+    if (elSol) elSol.textContent = solver.solutions.length.toLocaleString();
+    if (elTime) {
+        elTime.textContent =
+            solver.elapsedTime < 1 ? '<1ms' :
+                solver.elapsedTime < 1000 ? Math.round(solver.elapsedTime) + 'ms' :
+                    (solver.elapsedTime / 1000).toFixed(2) + 's';
+    }
 }
 
 // ============================================
@@ -855,11 +889,15 @@ function updateStats() {
 // ============================================
 
 function setButtonStates(solving) {
-    document.getElementById('solveBtn').disabled = solving;
-    document.getElementById('stepBtn').disabled = solving;
-    document.getElementById('allSolutionsBtn').disabled = solving;
-    document.getElementById('resetBtn').disabled = false;
-    document.getElementById('boardSize').disabled = solving;
+    const ids = ['solveBtn', 'stepBtn', 'allSolutionsBtn'];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = solving;
+    });
+    const resetBtn = document.getElementById('resetBtn');
+    if (resetBtn) resetBtn.disabled = false;
+    const sizeSlider = document.getElementById('boardSize');
+    if (sizeSlider) sizeSlider.disabled = solving;
 }
 
 // ============================================
@@ -867,18 +905,25 @@ function setButtonStates(solving) {
 // ============================================
 
 /**
- * Build a solver with current constraints applied
+ * Build a solver with current constraints applied.
+ * Returns the solver instance, or null if construction fails.
  */
 function createConstrainedSolver() {
-    const s = new NQueensSolver(boardSize);
-    s.setConstraints({
-        fixedQueens: fixedQueens.map(q => ({ ...q })),
-        forbiddenCells: forbiddenCells.map(c => ({ ...c })),
-        requiredRows: [],
-        requiredCols: [],
-        regionRestriction: regionRestriction ? { ...regionRestriction } : null
-    });
-    return s;
+    try {
+        const s = new NQueensSolver(boardSize);
+        s.setConstraints({
+            fixedQueens: fixedQueens.map(q => ({ ...q })),
+            forbiddenCells: forbiddenCells.map(c => ({ ...c })),
+            requiredRows: [],
+            requiredCols: [],
+            regionRestriction: regionRestriction ? { ...regionRestriction } : null
+        });
+        return s;
+    } catch (err) {
+        setStatus(err.message, 'error');
+        addLog(err.message, 'backtrack');
+        return null;
+    }
 }
 
 /**
@@ -894,7 +939,15 @@ function startSolving() {
     clearBoard();
 
     solver = createConstrainedSolver();
-    solver.recordSteps(false);
+    if (!solver) return;
+
+    try {
+        solver.recordSteps(false);
+    } catch (err) {
+        setStatus('Solver error: ' + err.message, 'error');
+        addLog('Solver error: ' + err.message, 'backtrack');
+        return;
+    }
 
     if (solver.steps.length > 0 && solver.steps[0].type === 'error') {
         setStatus(solver.steps[0].message, 'error');
@@ -1027,7 +1080,15 @@ function stepSolving() {
     if (!solver || !solver.hasMoreSteps()) {
         setEditMode('none');
         solver = createConstrainedSolver();
-        solver.recordSteps(false);
+        if (!solver) return;
+
+        try {
+            solver.recordSteps(false);
+        } catch (err) {
+            setStatus('Solver error: ' + err.message, 'error');
+            addLog('Solver error: ' + err.message, 'backtrack');
+            return;
+        }
         solver.currentStep = 0;
 
         if (solver.steps.length > 0 && solver.steps[0].type === 'error') {
@@ -1071,12 +1132,22 @@ function findAllSolutions() {
     clearBoard();
 
     solver = createConstrainedSolver();
+    if (!solver) return;
+
     setStatus('Finding all solutions with constraints...', 'solving');
     setButtonStates(true);
     addLog(`Finding all constrained solutions for ${boardSize}-Queens...`, 'info');
 
     setTimeout(() => {
-        solver.recordSteps(true);
+        try {
+            solver.recordSteps(true);
+        } catch (err) {
+            setButtonStates(false);
+            setStatus('Solver error: ' + err.message, 'error');
+            addLog('Solver error: ' + err.message, 'backtrack');
+            return;
+        }
+
         allSolutions = solver.solutions;
         currentSolutionIndex = 0;
 
@@ -1096,7 +1167,7 @@ function findAllSolutions() {
         addLog(`Steps: ${solver.stepCount.toLocaleString()}, Backtracks: ${solver.backtrackCount.toLocaleString()}, Pruned: ${solver.pruneCount}`, 'info');
 
         const nav = document.getElementById('solutionNav');
-        nav.style.display = 'flex';
+        if (nav) nav.style.display = 'flex';
         showSolution(0);
     }, 50);
 }
@@ -1140,12 +1211,16 @@ function resetBoard() {
     setButtonStates(false);
     setStatus('Ready to solve', 'ready');
 
-    document.getElementById('solutionNav').style.display = 'none';
+    const solutionNav = document.getElementById('solutionNav');
+    if (solutionNav) solutionNav.style.display = 'none';
 
-    document.getElementById('statSteps').textContent = '0';
-    document.getElementById('statBacktracks').textContent = '0';
-    document.getElementById('statSolutions').textContent = '0';
-    document.getElementById('statTime').textContent = '0ms';
+    const statEls = {
+        statSteps: '0', statBacktracks: '0', statSolutions: '0', statTime: '0ms'
+    };
+    for (const [id, val] of Object.entries(statEls)) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    }
 
     clearLog();
     addLog('Board reset. Ready to solve.', 'info');
@@ -1211,12 +1286,13 @@ window.addEventListener('resize', () => {
     resizeTimeout = setTimeout(() => {
         if (solver && solver.solutions && solver.solutions.length > 0) {
             createBoard(boardSize);
-            renderBoard(
-                allSolutions.length > 0
+            const solutionToShow =
+                allSolutions.length > 0 && currentSolutionIndex < allSolutions.length
                     ? allSolutions[currentSolutionIndex]
-                    : solver.solutions[0],
-                true
-            );
+                    : solver.solutions[0];
+            if (solutionToShow) {
+                renderBoard(solutionToShow, true);
+            }
         } else {
             createBoard(boardSize);
         }

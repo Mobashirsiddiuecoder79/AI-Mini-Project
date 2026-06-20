@@ -16,6 +16,9 @@
 
 class NQueensSolver {
     constructor(n) {
+        if (!Number.isInteger(n) || n < 1) {
+            throw new Error(`Invalid board size: ${n}. Must be a positive integer.`);
+        }
         this.n = n;
         this.board = [];
         this.steps = [];
@@ -56,14 +59,53 @@ class NQueensSolver {
     }
 
     /**
-     * Set constraints from external configuration
+     * Set constraints from external configuration.
+     * Validates that all coordinates are within board bounds.
+     * @throws {Error} if any constraint references out-of-bounds cells
      */
     setConstraints({ fixedQueens, forbiddenCells, requiredRows, requiredCols, regionRestriction }) {
-        if (fixedQueens) this.fixedQueens = fixedQueens;
-        if (forbiddenCells) this.forbiddenCells = forbiddenCells;
-        if (requiredRows) this.requiredRows = requiredRows;
-        if (requiredCols) this.requiredCols = requiredCols;
-        if (regionRestriction) this.regionRestriction = regionRestriction;
+        if (fixedQueens) {
+            for (const q of fixedQueens) {
+                if (!Number.isInteger(q.row) || !Number.isInteger(q.col) ||
+                    q.row < 0 || q.row >= this.n || q.col < 0 || q.col >= this.n) {
+                    throw new Error(`Fixed queen at (${q.row}, ${q.col}) is out of bounds for board size ${this.n}.`);
+                }
+            }
+            this.fixedQueens = fixedQueens;
+        }
+        if (forbiddenCells) {
+            for (const c of forbiddenCells) {
+                if (!Number.isInteger(c.row) || !Number.isInteger(c.col) ||
+                    c.row < 0 || c.row >= this.n || c.col < 0 || c.col >= this.n) {
+                    throw new Error(`Forbidden cell at (${c.row}, ${c.col}) is out of bounds for board size ${this.n}.`);
+                }
+            }
+            this.forbiddenCells = forbiddenCells;
+        }
+        if (requiredRows) {
+            for (const r of requiredRows) {
+                if (!Number.isInteger(r) || r < 0 || r >= this.n) {
+                    throw new Error(`Required row ${r} is out of bounds for board size ${this.n}.`);
+                }
+            }
+            this.requiredRows = requiredRows;
+        }
+        if (requiredCols) {
+            for (const c of requiredCols) {
+                if (!Number.isInteger(c) || c < 0 || c >= this.n) {
+                    throw new Error(`Required column ${c} is out of bounds for board size ${this.n}.`);
+                }
+            }
+            this.requiredCols = requiredCols;
+        }
+        if (regionRestriction) {
+            const { r1, c1, r2, c2 } = regionRestriction;
+            if ([r1, c1, r2, c2].some(v => !Number.isInteger(v)) ||
+                r1 < 0 || r2 >= this.n || c1 < 0 || c2 >= this.n || r1 > r2 || c1 > c2) {
+                throw new Error(`Region restriction (${r1},${c1})→(${r2},${c2}) is invalid for board size ${this.n}.`);
+            }
+            this.regionRestriction = regionRestriction;
+        }
     }
 
     /**
@@ -347,7 +389,8 @@ class NQueensSolver {
     }
 
     /**
-     * Solve instantly without recording steps
+     * Solve instantly without recording steps.
+     * @returns {{ solutions: Array, error: string|null }} solutions and optional error message
      */
     solveInstant(findAll = false) {
         this.board = Array.from({ length: this.n }, () => Array(this.n).fill(0));
@@ -361,7 +404,7 @@ class NQueensSolver {
         if (this.fixedQueens.length > 0) {
             if (!this.validateFixedQueens()) {
                 this.elapsedTime = performance.now() - this.startTime;
-                return this.solutions;
+                return { solutions: this.solutions, error: 'Fixed queens conflict with each other!' };
             }
         }
 
@@ -374,7 +417,7 @@ class NQueensSolver {
 
         this._solveRows(rowsToSolve, 0, findAll);
         this.elapsedTime = performance.now() - this.startTime;
-        return this.solutions;
+        return { solutions: this.solutions, error: null };
     }
 
     /**
