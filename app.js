@@ -4,6 +4,20 @@
  */
 
 // ============================================
+// Utility — safe text escaping
+// ============================================
+
+/**
+ * Escape HTML special characters to prevent DOM-based XSS
+ * when inserting user-influenced strings via innerHTML.
+ */
+function escapeHTML(str) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(String(str)));
+    return div.innerHTML;
+}
+
+// ============================================
 // Global State
 // ============================================
 let solver = null;
@@ -32,7 +46,30 @@ document.addEventListener('DOMContentLoaded', () => {
     createBoard(boardSize);
     setupNavHighlighting();
     initBoardDrag();
+    bindEventListeners();
 });
+
+/**
+ * Bind all UI event listeners (replaces inline onclick handlers)
+ */
+function bindEventListeners() {
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    document.getElementById('solveBtn').addEventListener('click', startSolving);
+    document.getElementById('stepBtn').addEventListener('click', stepSolving);
+    document.getElementById('allSolutionsBtn').addEventListener('click', findAllSolutions);
+    document.getElementById('resetBtn').addEventListener('click', resetBoard);
+    document.getElementById('prevSolBtn').addEventListener('click', showPrevSolution);
+    document.getElementById('nextSolBtn').addEventListener('click', showNextSolution);
+    document.getElementById('clearConstraintsBtn').addEventListener('click', clearAllConstraints);
+
+    document.querySelectorAll('.mode-btn[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => setEditMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('.preset-btn[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+    });
+}
 
 /**
  * Create animated background particles
@@ -68,13 +105,17 @@ function initSliders() {
     const speedValue = document.getElementById('speedValue');
 
     sizeSlider.addEventListener('input', (e) => {
-        boardSize = parseInt(e.target.value);
+        const val = parseInt(e.target.value, 10);
+        if (isNaN(val) || val < 4 || val > 12) return;
+        boardSize = val;
         sizeValue.textContent = boardSize;
         resetBoard();
     });
 
     speedSlider.addEventListener('input', (e) => {
-        animationSpeed = parseInt(e.target.value);
+        const val = parseInt(e.target.value, 10);
+        if (isNaN(val) || val < 1 || val > 10) return;
+        animationSpeed = val;
         speedValue.textContent = animationSpeed + 'x';
     });
 }
@@ -110,7 +151,7 @@ function setupNavHighlighting() {
 
 function initTheme() {
     const saved = localStorage.getItem('nqueens-theme');
-    if (saved) {
+    if (saved === 'dark' || saved === 'light') {
         document.documentElement.setAttribute('data-theme', saved);
     } else {
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -295,6 +336,32 @@ function refreshBoardConstraints() {
 }
 
 /**
+ * Create a constraint tag element safely (no innerHTML)
+ */
+function createConstraintTag(typeClass, icon, text, constraintType, index) {
+    const tag = document.createElement('div');
+    tag.className = `constraint-tag ${typeClass}`;
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'tag-icon';
+    iconSpan.textContent = icon;
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'tag-text';
+    textSpan.textContent = text;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'tag-remove';
+    removeBtn.textContent = '\u2715';
+    removeBtn.addEventListener('click', () => removeConstraint(constraintType, index));
+
+    tag.appendChild(iconSpan);
+    tag.appendChild(textSpan);
+    tag.appendChild(removeBtn);
+    return tag;
+}
+
+/**
  * Update the constraints panel UI
  */
 function updateConstraintsUI() {
@@ -313,43 +380,39 @@ function updateConstraintsUI() {
         return;
     }
 
-    let html = '';
+    list.innerHTML = '';
 
     // Fixed queens
     fixedQueens.forEach((q, i) => {
-        html += `
-            <div class="constraint-tag type-fixed">
-                <span class="tag-icon">♛</span>
-                <span class="tag-text">Fixed queen at (${q.row + 1}, ${q.col + 1})</span>
-                <button class="tag-remove" onclick="removeConstraint('fixed', ${i})">✕</button>
-            </div>
-        `;
+        const tag = createConstraintTag(
+            'type-fixed', '♛',
+            `Fixed queen at (${q.row + 1}, ${q.col + 1})`,
+            'fixed', i
+        );
+        list.appendChild(tag);
     });
 
     // Forbidden cells
     forbiddenCells.forEach((c, i) => {
-        html += `
-            <div class="constraint-tag type-forbidden">
-                <span class="tag-icon">🚫</span>
-                <span class="tag-text">Forbidden (${c.row + 1}, ${c.col + 1})</span>
-                <button class="tag-remove" onclick="removeConstraint('forbidden', ${i})">✕</button>
-            </div>
-        `;
+        const tag = createConstraintTag(
+            'type-forbidden', '🚫',
+            `Forbidden (${c.row + 1}, ${c.col + 1})`,
+            'forbidden', i
+        );
+        list.appendChild(tag);
     });
 
     // Region
     if (regionRestriction) {
         const r = regionRestriction;
-        html += `
-            <div class="constraint-tag type-region">
-                <span class="tag-icon">▣</span>
-                <span class="tag-text">Region: (${r.r1 + 1},${r.c1 + 1}) → (${r.r2 + 1},${r.c2 + 1})</span>
-                <button class="tag-remove" onclick="removeConstraint('region', 0)">✕</button>
-            </div>
-        `;
+        const tag = createConstraintTag(
+            'type-region', '▣',
+            `Region: (${r.r1 + 1},${r.c1 + 1}) → (${r.r2 + 1},${r.c2 + 1})`,
+            'region', 0
+        );
+        list.appendChild(tag);
     }
 
-    list.innerHTML = html;
     clearBtn.style.display = 'block';
 }
 
@@ -740,10 +803,16 @@ function addLog(message, type = 'info') {
 
     const entry = document.createElement('div');
     entry.className = `log-entry log-${type}`;
-    entry.innerHTML = `
-        <span class="log-time">${elapsed}s</span>
-        <span class="log-msg">${message}</span>
-    `;
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'log-time';
+    timeSpan.textContent = elapsed + 's';
+
+    const msgSpan = document.createElement('span');
+    msgSpan.className = 'log-msg';
+    msgSpan.textContent = message;
+
+    entry.appendChild(timeSpan);
+    entry.appendChild(msgSpan);
 
     container.appendChild(entry);
     container.scrollTop = container.scrollHeight;

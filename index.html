@@ -4,6 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none';">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="no-referrer">
     <title>N-Queens Solver | Constraint Satisfaction AI Visualizer</title>
     <meta name="description"
         content="Interactive N-Queens problem solver with user-defined constraints, 3D visualization, and backtracking algorithm. An AI project demonstrating constraint satisfaction.">
@@ -52,7 +56,7 @@
                     <a href="#algorithm" class="nav-link">Algorithm</a>
                     <a href="#about" class="nav-link">About</a>
                 </nav>
-                <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()"
+                <button class="theme-toggle" id="themeToggle"
                     aria-label="Toggle dark/light mode" title="Toggle theme">
                     <div class="theme-toggle-track">
                         <span class="theme-icon theme-icon-sun">☀️</span>
@@ -104,32 +108,32 @@
             <div class="control-group">
                 <label class="control-label">Board Edit Mode</label>
                 <div class="mode-selector">
-                    <button class="mode-btn active" id="modeNone" onclick="setEditMode('none')" title="View only">
+                    <button class="mode-btn active" id="modeNone" data-mode="none" title="View only">
                         <span>👁️</span> View
                     </button>
-                    <button class="mode-btn" id="modeFixed" onclick="setEditMode('fixed')" title="Place fixed queens">
+                    <button class="mode-btn" id="modeFixed" data-mode="fixed" title="Place fixed queens">
                         <span>♛</span> Fixed
                     </button>
-                    <button class="mode-btn" id="modeForbid" onclick="setEditMode('forbid')" title="Mark forbidden cells">
+                    <button class="mode-btn" id="modeForbid" data-mode="forbid" title="Mark forbidden cells">
                         <span>🚫</span> Forbid
                     </button>
-                    <button class="mode-btn" id="modeRegion" onclick="setEditMode('region')" title="Define allowed region">
+                    <button class="mode-btn" id="modeRegion" data-mode="region" title="Define allowed region">
                         <span>▣</span> Region
                     </button>
                 </div>
             </div>
 
             <div class="button-group">
-                <button id="solveBtn" class="btn btn-primary" onclick="startSolving()">
+                <button id="solveBtn" class="btn btn-primary">
                     <span class="btn-icon">▶</span> Solve
                 </button>
-                <button id="stepBtn" class="btn btn-secondary" onclick="stepSolving()">
+                <button id="stepBtn" class="btn btn-secondary">
                     <span class="btn-icon">⏭</span> Step
                 </button>
-                <button id="allSolutionsBtn" class="btn btn-accent" onclick="findAllSolutions()">
+                <button id="allSolutionsBtn" class="btn btn-accent">
                     <span class="btn-icon">🔍</span> Find All
                 </button>
-                <button id="resetBtn" class="btn btn-ghost" onclick="resetBoard()">
+                <button id="resetBtn" class="btn btn-ghost">
                     <span class="btn-icon">↺</span> Reset
                 </button>
             </div>
@@ -169,9 +173,9 @@
                         <span class="panel-icon">♛</span> Chessboard
                     </h3>
                     <div class="solution-nav" id="solutionNav" style="display:none;">
-                        <button class="btn-sm" id="prevSolBtn" onclick="showPrevSolution()">◀</button>
+                        <button class="btn-sm" id="prevSolBtn">◀</button>
                         <span id="solutionCounter">1 / 1</span>
-                        <button class="btn-sm" id="nextSolBtn" onclick="showNextSolution()">▶</button>
+                        <button class="btn-sm" id="nextSolBtn">▶</button>
                     </div>
                 </div>
                 <div class="chessboard-wrapper">
@@ -215,7 +219,7 @@
                         <p>No constraints set. Use edit modes to add constraints to the board.</p>
                     </div>
                 </div>
-                <button class="btn btn-ghost btn-full" onclick="clearAllConstraints()" id="clearConstraintsBtn" style="display:none;">
+                <button class="btn btn-ghost btn-full" id="clearConstraintsBtn" style="display:none;">
                     <span class="btn-icon">🗑️</span> Clear All Constraints
                 </button>
             </div>
@@ -226,28 +230,28 @@
                     <span class="panel-icon">📦</span> Preset Scenarios
                 </h3>
                 <div class="preset-list">
-                    <button class="preset-btn" onclick="loadPreset('corners')">
+                    <button class="preset-btn" data-preset="corners">
                         <span class="preset-icon">🏰</span>
                         <div>
                             <strong>Corner Forbidden</strong>
                             <small>Block all 4 corners</small>
                         </div>
                     </button>
-                    <button class="preset-btn" onclick="loadPreset('center-queen')">
+                    <button class="preset-btn" data-preset="center-queen">
                         <span class="preset-icon">👑</span>
                         <div>
                             <strong>Center Queen</strong>
                             <small>Fix queen at center</small>
                         </div>
                     </button>
-                    <button class="preset-btn" onclick="loadPreset('diagonal-block')">
+                    <button class="preset-btn" data-preset="diagonal-block">
                         <span class="preset-icon">⛔</span>
                         <div>
                             <strong>Diagonal Block</strong>
                             <small>Forbid main diagonal</small>
                         </div>
                     </button>
-                    <button class="preset-btn" onclick="loadPreset('quadrant')">
+                    <button class="preset-btn" data-preset="quadrant">
                         <span class="preset-icon">📐</span>
                         <div>
                             <strong>Quadrant Lock</strong>
