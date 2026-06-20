@@ -407,3 +407,7 @@ class NQueensSolver {
 if (typeof window !== 'undefined') {
     window.NQueensSolver = NQueensSolver;
 }
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = NQueensSolver;
+}
